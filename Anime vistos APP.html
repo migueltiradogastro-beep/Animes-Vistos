@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANIMES VISTOS — Catálogo Personal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            crBg: '#0b0e14',
+            crPanel: '#141923',
+            crPanel2: '#1b2230',
+            crOrange: '#f47521',
+            crOrangeHover: '#ff8533'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+    .poster-aspect {
+      aspect-ratio: 3 / 4;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #2a3447;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-crBg text-gray-100 antialiased">
+  <!-- Encabezado principal -->
+  <header class="sticky top-0 z-30 bg-[#0b0e14]/95 backdrop-blur border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-crOrange flex items-center justify-center shadow-lg shadow-crOrange/20 shrink-0">
+          <svg class="w-5 h-5 text-white fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate">ANIMES VISTOS</h1>
+          <p class="text-xs text-gray-400 truncate">Catálogo personal · Orden alfabético automático</p>
+        </div>
+      </div>
+
+      <!-- Acciones principales -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnDemo" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 transition">
+          Cargar demo
+        </button>
+        <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 transition">
+          CSV
+        </button>
+        <button id="btnExportJson" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 transition">
+          JSON
+        </button>
+        <label for="fileImport" class="cursor-pointer px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 transition flex items-center gap-1.5">
+          <span>Importar</span>
+          <input id="fileImport" type="file" accept=".json,.csv,text/csv,application/json" class="hidden" />
+        </label>
+        <button id="btnOpenAdd" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-crOrange hover:bg-crOrangeHover text-white shadow-md shadow-crOrange/25 transition">
+          + Agregar Anime
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Estadísticas superiores -->
+    <section aria-label="Estadísticas" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-crPanel border border-white/10 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Total animes</p>
+        <p id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</p>
+      </div>
+      <div class="bg-crPanel border border-white/10 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Episodios vistos</p>
+        <p id="statEpisodios" class="text-2xl sm:text-3xl font-extrabold text-crOrange mt-1">0</p>
+      </div>
+      <div class="bg-crPanel border border-white/10 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Obras maestras</p>
+        <p id="statObrasMaestras" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">0</p>
+      </div>
+      <div class="bg-crPanel border border-white/10 rounded-2xl p-4">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">En emisión / Terminados</p>
+        <p id="statEstados" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0 / 0</p>
+      </div>
+    </section>
+
+    <!-- Barra de búsqueda, filtros y cambio de vista -->
+    <section class="bg-crPanel border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <div class="lg:col-span-4 relative">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Buscar anime por título o nota..."
+            class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <select id="filterNivel" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-gray-200 outline-none">
+            <option value="">Todos los niveles</option>
+            <option value="OBRA MAESTRA">OBRA MAESTRA</option>
+            <option value="MUY BUENO">MUY BUENO</option>
+            <option value="BUENO">BUENO</option>
+            <option value="REGULAR">REGULAR</option>
+            <option value="MALO">MALO</option>
+            <option value="DROPEADO">DROPEADO</option>
+            <option value="NO TERMINADO">NO TERMINADO</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <select id="filterPlataforma" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-gray-200 outline-none">
+            <option value="">Todas las plataformas</option>
+            <option value="CRUNCHYROLL">CRUNCHYROLL</option>
+            <option value="NETFLIX">NETFLIX</option>
+            <option value="OTRO">OTRO</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <select id="filterEstado" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-gray-200 outline-none">
+            <option value="">Todos los estados</option>
+            <option value="TERMINADO">TERMINADO</option>
+            <option value="EN EMISION">EN EMISION</option>
+            <option value="INCONCLUSO">INCONCLUSO</option>
+            <option value="PAUSADO">PAUSADO</option>
+            <option value="DROPEADO">DROPEADO</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2 flex items-center gap-1.5 bg-crBg p-1 rounded-xl border border-white/10">
+          <button id="btnViewCards" type="button" class="flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-crOrange text-white transition">
+            Tarjetas
+          </button>
+          <button id="btnViewTable" type="button" class="flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition">
+            Tabla
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 pt-1">
+        <span id="resultsCount">Mostrando 0 de 0 animes</span>
+        <button id="btnClearFilters" type="button" class="text-crOrange hover:underline font-medium">Limpiar filtros</button>
+      </div>
+    </section>
+
+    <!-- Contenedor de vistas -->
+    <section id="cardsView" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></section>
+
+    <section id="tableView" class="hidden bg-crPanel border border-white/10 rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-white/10 bg-crPanel2/70 text-[11px] uppercase tracking-wider text-gray-400">
+              <th class="py-3 px-4">Título</th>
+              <th class="py-3 px-3">Nivel</th>
+              <th class="py-3 px-3">Punt.</th>
+              <th class="py-3 px-3">Plataforma</th>
+              <th class="py-3 px-3">Audio</th>
+              <th class="py-3 px-3">Estado</th>
+              <th class="py-3 px-3">Episodios</th>
+              <th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Estado vacío -->
+    <section id="emptyState" class="hidden bg-crPanel border border-dashed border-white/15 rounded-2xl p-10 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-crOrange/15 text-crOrange flex items-center justify-center mx-auto font-extrabold text-xl">
+        ▶
+      </div>
+      <div class="space-y-1 max-w-md mx-auto">
+        <h2 class="text-lg font-bold text-white">Tu catálogo está listo</h2>
+        <p id="emptyMessage" class="text-sm text-gray-400">
+          Importa tu respaldo JSON o CSV de Excel, agrega un anime manualmente o carga la demo para probar.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <label for="fileImportEmpty" class="cursor-pointer px-4 py-2.5 rounded-xl text-sm font-semibold bg-crOrange hover:bg-crOrangeHover text-white transition">
+          Importar JSON / CSV
+          <input id="fileImportEmpty" type="file" accept=".json,.csv,text/csv,application/json" class="hidden" />
+        </label>
+        <button id="btnEmptyDemo" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 transition">
+          Cargar demo
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Agregar / Editar -->
+  <div id="animeModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+    <div class="bg-crPanel border border-white/10 rounded-2xl w-full max-w-xl p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h2 id="modalTitle" class="text-lg font-bold text-white">Agregar Anime</h2>
+        <button id="btnCloseModal" type="button" class="text-gray-400 hover:text-white text-xl leading-none px-2">×</button>
+      </div>
+
+      <form id="animeForm" class="space-y-3.5">
+        <input type="hidden" id="animeId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Título *</label>
+          <input id="fieldTitulo" type="text" required placeholder="Ej. Frieren: Beyond Journey's End" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Nivel</label>
+            <select id="fieldNivel" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="OBRA MAESTRA">OBRA MAESTRA</option>
+              <option value="MUY BUENO">MUY BUENO</option>
+              <option value="BUENO" selected>BUENO</option>
+              <option value="REGULAR">REGULAR</option>
+              <option value="MALO">MALO</option>
+              <option value="DROPEADO">DROPEADO</option>
+              <option value="NO TERMINADO">NO TERMINADO</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Puntuación (0 - 10)</label>
+            <input id="fieldPuntuacion" type="number" step="0.05" min="0" max="10" placeholder="Ej. 9.5" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Plataforma</label>
+            <select id="fieldPlataforma" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="CRUNCHYROLL">CRUNCHYROLL</option>
+              <option value="NETFLIX">NETFLIX</option>
+              <option value="OTRO">OTRO</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Audio</label>
+            <input id="fieldAudio" type="text" placeholder="LATINO / JAPONÉS" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Estado</label>
+            <select id="fieldEstado" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="">Sin especificar</option>
+              <option value="TERMINADO">TERMINADO</option>
+              <option value="EN EMISION">EN EMISION</option>
+              <option value="INCONCLUSO">INCONCLUSO</option>
+              <option value="PAUSADO">PAUSADO</option>
+              <option value="DROPEADO">DROPEADO</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Episodios vistos (acepta suma por temporada, ej. =14+12+10+24)</label>
+          <input id="fieldEpisodios" type="text" placeholder="Ej. =12+18 o 24" class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2.5 text-sm text-white outline-none font-mono" />
+          <p id="formulaPreview" class="text-xs text-crOrange mt-1 min-h-[1rem]"></p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-gray-300">Portada (URL o archivo local)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="fieldPortadaUrl" type="url" placeholder="https://..." class="flex-1 bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2 text-sm text-white outline-none" />
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold bg-crPanel2 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center justify-center shrink-0">
+              Subir imagen
+              <input id="fieldPortadaFile" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <p class="text-[11px] text-gray-400">Si lo dejas vacío, se generará una portada automática con el título.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Notas</label>
+          <textarea id="fieldNotas" rows="2" placeholder="Comentarios personales, temporadas pendientes..." class="w-full bg-crBg border border-white/10 focus:border-crOrange rounded-xl px-3.5 py-2 text-sm text-white outline-none resize-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-crPanel2 hover:bg-white/10 text-gray-200">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-crOrange hover:bg-crOrangeHover text-white">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Eliminación -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-crPanel border border-white/10 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-white">Eliminar anime</h3>
+      <p id="deleteText" class="text-sm text-gray-300">¿Seguro que deseas eliminar este registro?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDelete" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-crPanel2 hover:bg-white/10 text-gray-200">
+          Cancelar
+        </button>
+        <button id="btnConfirmDelete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 text-white">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-crPanel2 border border-white/15 shadow-2xl text-sm font-medium text-white max-w-sm">
+    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'animes_vistos_catalog_v1';
+
+    const DEMO_ANIMES = [
+      {
+        id: 'demo-1',
+        titulo: 'Ascendance of a Bookworm',
+        portada: '',
+        nivel: 'OBRA MAESTRA',
+        puntuacion: 9.9,
+        plataforma: 'CRUNCHYROLL',
+        audio: 'JAPONÉS',
+        estado: 'EN EMISION',
+        episodiosFormula: '=14+12+10+24',
+        notas: 'Excelente construcción de mundo. Fórmula de ejemplo por temporadas.'
+      },
+      {
+        id: 'demo-2',
+        titulo: "Frieren: Beyond Journey's End",
+        portada: '',
+        nivel: 'OBRA MAESTRA',
+        puntuacion: 10,
+        plataforma: 'CRUNCHYROLL',
+        audio: 'ESPAÑOL LATINO',
+        estado: 'TERMINADO',
+        episodiosFormula: '28',
+        notas: 'Animación y banda sonora sobresalientes.'
+      },
+      {
+        id: 'demo-3',
+        titulo: 'Los diarios de la boticaria',
+        portada: '',
+        nivel: 'MUY BUENO',
+        puntuacion: 9.4,
+        plataforma: 'CRUNCHYROLL',
+        audio: 'JAPONÉS',
+        estado: 'EN EMISION',
+        episodiosFormula: '=24+12',
+        notas: 'Misterios muy entretenidos y gran protagonista.'
+      }
+    ];
+
+    let animes = [];
+    let currentView = 'cards';
+    let pendingDeleteId = null;
+    let uploadedCoverDataUrl = '';
+
+    // Notificación visual no bloqueante
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      const text = document.getElementById('toastText');
+      text.textContent = message;
+      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-red-500' : 'bg-emerald-400'}`;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3600);
+    }
+
+    // Evaluador seguro de fórmulas de episodios (solo dígitos, operadores básicos y paréntesis)
+    function evaluateEpisodeFormula(raw) {
+      const cleaned = String(raw ?? '').trim();
+      if (!cleaned) return { total: 0, formula: '', hasFormula: false };
+      const expr = cleaned.startsWith('=') ? cleaned.slice(1).trim() : cleaned;
+      if (!/^[0-9+\-*/().\s]+$/.test(expr)) {
+        const numericFallback = Number(expr.replace(',', '.'));
+        return {
+          total: Number.isFinite(numericFallback) ? numericFallback : 0,
+          formula: cleaned.startsWith('=') ? cleaned : '',
+          hasFormula: false
+        };
+      }
+      try {
+        // Validación adicional contra puntos dobles o signos inválidos
+        const result = Function(`"use strict"; return (${expr});`)();
+        const total = typeof result === 'number' && Number.isFinite(result) ? Math.round(result * 100) / 100 : 0;
+        const hasFormula = /[+\-*/]/.test(expr);
+        return {
+          total,
+          formula: hasFormula ? (cleaned.startsWith('=') ? cleaned : `=${expr}`) : '',
+          hasFormula
+        };
+      } catch {
+        return { total: 0, formula: '', hasFormula: false };
+      }
+    }
+
+    function normalizeAnime(item, index = 0) {
+      const titulo = String(item?.titulo ?? item?.TITULO ?? 'SIN TITULO').trim() || 'SIN TITULO';
+      const rawFormula = item?.episodiosFormula ?? item?.episodiosRaw ?? item?.episodios ?? item?.['EPISODIOS VISTOS'] ?? '';
+      const evalEp = evaluateEpisodeFormula(rawFormula);
+      const rawScore = item?.puntuacion ?? item?.['PUNTUACIÓN'] ?? '';
+      const parsedScore = rawScore === '' || rawScore === null || rawScore === undefined
+        ? null
+        : Number(String(rawScore).replace(',', '.'));
+      const puntuacion = parsedScore !== null && Number.isFinite(parsedScore) ? parsedScore : null;
+
+      let portada = String(item?.portada ?? item?.PORTADA ?? '').trim();
+      if (/^imagen$/i.test(portada)) portada = '';
+
+      return {
+        id: String(item?.id ?? `anime-${Date.now()}-${index}`),
+        titulo,
+        portada,
+        nivel: String(item?.nivel ?? item?.NIVEL ?? 'BUENO').trim().toUpperCase() || 'BUENO',
+        puntuacion,
+        plataforma: String(item?.plataforma ?? item?.PLATAFORMA ?? 'OTRO').trim().toUpperCase() || 'OTRO',
+        audio: String(item?.audio ?? item?.AUDIO ?? '').trim(),
+        estado: String(item?.estado ?? item?.ESTADO ?? '').trim().toUpperCase(),
+        episodiosFormula: evalEp.hasFormula ? evalEp.formula : (String(evalEp.total || '').trim()),
+        notas: String(item?.notas ?? item?.NOTAS ?? '').trim()
+      };
+    }
+
+    function sortAnimes() {
+      animes.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es', { sensitivity: 'base' }));
+    }
+
+    function saveData() {
+      sortAnimes();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(animes));
+      } catch (err) {
+        console.error('Error guardando en localStorage:', err);
+        showToast('No se pudo guardar en localStorage (límite de espacio)', true);
+      }
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          animes = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.animes) ? parsed.animes : []);
+        animes = list.map((item, idx) => normalizeAnime(item, idx));
+        sortAnimes();
+      } catch {
+        animes = [];
+      }
+    }
+
+    // Generador elegante de portada SVG automática sin romper el layout
+    function buildFallbackCover(title, id) {
+      const palettes = [
+        ['#1e293b', '#f47521'],
+        ['#134e4a', '#fde68a'],
+        ['#1e1b4b', '#fb923c'],
+        ['#3f1d2e', '#f9a8d4'],
+        ['#172554', '#93c5fd']
+      ];
+      let hash = 0;
+      const seed = String(id || title);
+      for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+      const [bg, accent] = palettes[hash % palettes.length];
+      const safeTitle = title.replace(/[<>&"]/g, '').slice(0, 46);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg}"/><stop offset="100%" stop-color="#0b0e14"/></linearGradient></defs>
+        <rect width="300" height="420" fill="url(#g)"/>
+        <rect x="18" y="18" width="264" height="384" rx="14" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="2"/>
+        <foreignObject x="28" y="130" width="244" height="170">
+          <div xmlns="http://www.w3.org/1999/xhtml" style="height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Inter,sans-serif;font-weight:800;font-size:20px;line-height:1.25;color:${accent};word-break:break-word;">
+            ${safeTitle}
+          </div>
+        </foreignObject>
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function levelBadgeClass(nivel) {
+      switch (nivel) {
+        case 'OBRA MAESTRA': return 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+        case 'MUY BUENO': return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+        case 'BUENO': return 'bg-sky-500/20 text-sky-300 border-sky-400/40';
+        case 'REGULAR': return 'bg-slate-500/25 text-slate-200 border-slate-400/30';
+        case 'MALO': return 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+        case 'DROPEADO': return 'bg-red-500/20 text-red-300 border-red-400/40';
+        case 'NO TERMINADO': return 'bg-purple-500/20 text-purple-300 border-purple-400/40';
+        default: return 'bg-white/10 text-gray-200 border-white/15';
+      }
+    }
+
+    function getFilteredAnimes() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const nivel = document.getElementById('filterNivel').value;
+      const plataforma = document.getElementById('filterPlataforma').value;
+      const estado = document.getElementById('filterEstado').value;
+
+      return animes.filter(a => {
+        if (q && !a.titulo.toLowerCase().includes(q) && !a.notas.toLowerCase().includes(q)) return false;
+        if (nivel && a.nivel !== nivel) return false;
+        if (plataforma && a.plataforma !== plataforma) return false;
+        if (estado && a.estado !== estado) return false;
+        return true;
+      });
+    }
+
+    function renderStats() {
+      const total = animes.length;
+      const totalEpisodes = animes.reduce((acc, a) => acc + evaluateEpisodeFormula(a.episodiosFormula).total, 0);
+      const masterpieces = animes.filter(a => a.nivel === 'OBRA MAESTRA').length;
+      const airing = animes.filter(a => a.estado === 'EN EMISION').length;
+      const finished = animes.filter(a => a.estado === 'TERMINADO').length;
+
+      document.getElementById('statTotal').textContent = total.toLocaleString('es-MX');
+      document.getElementById('statEpisodios').textContent = totalEpisodes.toLocaleString('es-MX');
+      document.getElementById('statObrasMaestras').textContent = masterpieces.toLocaleString('es-MX');
+      document.getElementById('statEstados').textContent = `${airing} / ${finished}`;
+    }
+
+    function render() {
+      renderStats();
+      const filtered = getFilteredAnimes();
+      document.getElementById('resultsCount').textContent = `Mostrando ${filtered.length} de ${animes.length} animes`;
+
+      const cardsView = document.getElementById('cardsView');
+      const tableView = document.getElementById('tableView');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        cardsView.innerHTML = '';
+        document.getElementById('tableBody').innerHTML = '';
+        tableView.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        document.getElementById('emptyMessage').textContent = animes.length === 0
+          ? 'Importa tu respaldo JSON o CSV de Excel, agrega un anime manualmente o carga la demo para probar.'
+          : 'Ningún anime coincide con los filtros actuales.';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (currentView === 'cards') {
+        tableView.classList.add('hidden');
+        cardsView.classList.remove('hidden');
+        cardsView.innerHTML = filtered.map(a => {
+          const ep = evaluateEpisodeFormula(a.episodiosFormula);
+          const fallback = buildFallbackCover(a.titulo, a.id);
+          const imgSrc = a.portada || fallback;
+          const scoreLabel = a.puntuacion !== null ? `★ ${a.puntuacion}` : '—';
+          const breakdown = ep.hasFormula ? `${ep.formula} = ${ep.total}` : `${ep.total} ep`;
+
+          return `
+            <article class="bg-crPanel border border-white/10 hover:border-crOrange/60 rounded-2xl overflow-hidden flex flex-col transition group">
+              <div class="relative poster-aspect bg-crPanel2 overflow-hidden">
+                <img
+                  src="${imgSrc}"
+                  alt="${escapeHtml(a.titulo)}"
+                  loading="lazy"
+                  onerror="this.onerror=null;this.src='${fallback}';"
+                  class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"
+                />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold border ${levelBadgeClass(a.nivel)} backdrop-blur-sm">
+                  ${escapeHtml(a.nivel)}
+                </span>
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-black/75 text-amber-300 border border-white/10">
+                  ${scoreLabel}
+                </span>
+                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-crOrange text-white shadow">
+                  ${ep.total} ep${ep.hasFormula ? ' fx' : ''}
+                </span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                <div class="space-y-1">
+                  <h3 class="font-bold text-sm text-white leading-snug line-clamp-2">${escapeHtml(a.titulo)}</h3>
+                  <p class="text-[11px] text-gray-400 truncate">
+                    ${escapeHtml(a.plataforma)}${a.estado ? ` · ${escapeHtml(a.estado)}` : ''}${a.audio ? ` · ${escapeHtml(a.audio)}` : ''}
+                  </p>
+                  ${a.notas ? `<p class="text-xs text-gray-400 line-clamp-2">${escapeHtml(a.notas)}</p>` : ''}
+                </div>
+                <div class="space-y-2 pt-1">
+                  <div class="text-[11px] font-mono text-gray-300 bg-crBg/90 border border-white/10 rounded-lg px-2 py-1 truncate" title="${escapeHtml(breakdown)}">
+                    ${escapeHtml(breakdown)}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openEditModal('${a.id}')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-crPanel2 hover:bg-white/15 text-white transition">
+                      Editar
+                    </button>
+                    <button type="button" onclick="askDelete('${a.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/30 text-red-300 transition" title="Eliminar">
+                      🗑
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } else {
+        cardsView.classList.add('hidden');
+        tableView.classList.remove('hidden');
+        document.getElementById('tableBody').innerHTML = filtered.map(a => {
+          const ep = evaluateEpisodeFormula(a.episodiosFormula);
+          const epText = ep.hasFormula ? `${ep.total} (${ep.formula})` : String(ep.total);
+          return `
+            <tr class="hover:bg-white/[0.03]">
+              <td class="py-3 px-4 font-semibold text-white">
+                <div>${escapeHtml(a.titulo)}</div>
+                ${a.notas ? `<div class="text-xs text-gray-400 font-normal truncate max-w-xs">${escapeHtml(a.notas)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${levelBadgeClass(a.nivel)}">${escapeHtml(a.nivel)}</span>
+              </td>
+              <td class="py-3 px-3 text-amber-300 font-semibold">${a.puntuacion !== null ? a.puntuacion : '—'}</td>
+              <td class="py-3 px-3 text-gray-300 whitespace-nowrap">${escapeHtml(a.plataforma)}</td>
+              <td class="py-3 px-3 text-gray-300 whitespace-nowrap">${escapeHtml(a.audio || '—')}</td>
+              <td class="py-3 px-3 text-gray-300 whitespace-nowrap">${escapeHtml(a.estado || '—')}</td>
+              <td class="py-3 px-3 font-mono text-xs text-crOrange whitespace-nowrap">${escapeHtml(epText)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick="openEditModal('${a.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-crPanel2 hover:bg-white/15 text-white">Editar</button>
+                <button type="button" onclick="askDelete('${a.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-500/15 hover:bg-red-500/30 text-red-300">Borrar</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Parser CSV robusto (soporta comillas, saltos de línea internos y delimitador coma o punto y coma)
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const firstLine = clean.split(/\r?\n/, 1)[0] || '';
+      const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === delimiter && !inQuotes) {
+          row.push(cur);
+          cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function importFromCSV(text) {
+      const rows = parseCSV(text);
+      if (!rows.length) throw new Error('CSV vacío');
+
+      // Detectar fila de encabezados (puede haber fila vacía arriba en exports de Excel)
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(rows.length, 6); i++) {
+        const joined = rows[i].map(c => String(c || '').trim().toUpperCase()).join('|');
+        if (joined.includes('TITULO') || joined.includes('TÍTULO')) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+      const imported = [];
+
+      for (let i = startRow; i < rows.length; i++) {
+        const r = rows[i] || [];
+        // Tomar solo las primeras 9 columnas (ignora listas laterales extra de Excel)
+        const cols = r.slice(0, 9);
+        const titulo = String(cols[0] ?? '').trim();
+        if (!titulo || /^(TITULO|TÍTULO)$/i.test(titulo)) continue;
+
+        imported.push(normalizeAnime({
+          id: `csv-${Date.now()}-${i}`,
+          titulo,
+          portada: cols[1],
+          nivel: cols[2],
+          puntuacion: cols[3],
+          plataforma: cols[4],
+          audio: cols[5],
+          estado: cols[6],
+          episodiosFormula: cols[7],
+          notas: cols[8]
+        }, i));
+      }
+
+      if (!imported.length) throw new Error('No se encontraron filas válidas en el CSV');
+      return imported;
+    }
+
+    async function handleImportFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const trimmed = text.replace(/^\uFEFF/, '').trim();
+        let importedList = [];
+
+        if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            importedList = parsed.map((item, idx) => normalizeAnime(item, idx));
+          } else if (parsed && Array.isArray(parsed.animes)) {
+            importedList = parsed.animes.map((item, idx) => normalizeAnime(item, idx));
+          } else {
+            throw new Error('JSON sin arreglo válido');
+          }
+        } else {
+          importedList = importFromCSV(trimmed);
+        }
+
+        animes = importedList;
+        saveData();
+        render();
+        showToast(`Se importaron ${animes.length} animes`);
+      } catch (err) {
+        console.error('Error al importar:', err);
+        showToast('Error al leer el archivo importado', true);
+      }
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify(animes, null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      downloadBlob(blob, 'animes_vistos_backup.json');
+      showToast('JSON exportado');
+    }
+
+    function exportCSV() {
+      const headers = ['TITULO', 'PORTADA', 'NIVEL', 'PUNTUACIÓN', 'PLATAFORMA', 'AUDIO', 'ESTADO', 'EPISODIOS VISTOS', 'NOTAS'];
+      const escapeCsv = (val) => {
+        const s = String(val ?? '');
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const lines = [
+        headers.map(escapeCsv).join(','),
+        ...animes.map(a => [
+          a.titulo,
+          a.portada ? 'Imagen' : '',
+          a.nivel,
+          a.puntuacion ?? '',
+          a.plataforma,
+          a.audio,
+          a.estado,
+          a.episodiosFormula,
+          a.notas
+        ].map(escapeCsv).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      downloadBlob(blob, 'ANIMES VISTOS.csv');
+      showToast('CSV UTF-8 exportado');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Modal Agregar / Editar
+    function openAddModal() {
+      uploadedCoverDataUrl = '';
+      document.getElementById('modalTitle').textContent = 'Agregar Anime';
+      document.getElementById('animeForm').reset();
+      document.getElementById('animeId').value = '';
+      document.getElementById('formulaPreview').textContent = '';
+      document.getElementById('animeModal').classList.remove('hidden');
+    }
+
+    window.openEditModal = function(id) {
+      const item = animes.find(a => a.id === id);
+      if (!item) return;
+      uploadedCoverDataUrl = '';
+      document.getElementById('modalTitle').textContent = 'Editar Anime';
+      document.getElementById('animeId').value = item.id;
+      document.getElementById('fieldTitulo').value = item.titulo;
+      document.getElementById('fieldNivel').value = item.nivel || 'BUENO';
+      document.getElementById('fieldPuntuacion').value = item.puntuacion ?? '';
+      document.getElementById('fieldPlataforma').value = item.plataforma || 'OTRO';
+      document.getElementById('fieldAudio').value = item.audio || '';
+      document.getElementById('fieldEstado').value = item.estado || '';
+      document.getElementById('fieldEpisodios').value = item.episodiosFormula || '';
+      document.getElementById('fieldPortadaUrl').value = item.portada.startsWith('data:') ? '' : item.portada;
+      document.getElementById('fieldNotas').value = item.notas || '';
+      updateFormulaPreview();
+      document.getElementById('animeModal').classList.remove('hidden');
+    };
+
+    function closeAnimeModal() {
+      document.getElementById('animeModal').classList.add('hidden');
+    }
+
+    function updateFormulaPreview() {
+      const raw = document.getElementById('fieldEpisodios').value.trim();
+      const preview = document.getElementById('formulaPreview');
+      if (!raw) {
+        preview.textContent = '';
+        return;
+      }
+      const res = evaluateEpisodeFormula(raw);
+      preview.textContent = res.hasFormula ? `Total calculado: ${res.total} episodios` : `Episodios: ${res.total}`;
+    }
+
+    window.askDelete = function(id) {
+      const item = animes.find(a => a.id === id);
+      if (!item) return;
+      pendingDeleteId = id;
+      document.getElementById('deleteText').textContent = `¿Seguro que deseas eliminar "${item.titulo}"?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    };
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    function loadDemo() {
+      animes = DEMO_ANIMES.map((item, idx) => normalizeAnime(item, idx));
+      saveData();
+      render();
+      showToast('Demo cargada (3 animes)');
+    }
+
+    // Listeners
+    document.getElementById('btnDemo').addEventListener('click', loadDemo);
+    document.getElementById('btnEmptyDemo').addEventListener('click', loadDemo);
+    document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+    document.getElementById('btnOpenAdd').addEventListener('click', openAddModal);
+    document.getElementById('btnCloseModal').addEventListener('click', closeAnimeModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeAnimeModal);
+    document.getElementById('fieldEpisodios').addEventListener('input', updateFormulaPreview);
+
+    document.getElementById('fieldPortadaFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedCoverDataUrl = String(reader.result || '');
+        showToast('Imagen local cargada');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('animeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('animeId').value || `anime-${Date.now()}`;
+      const existing = animes.find(a => a.id === id);
+      const urlVal = document.getElementById('fieldPortadaUrl').value.trim();
+      const coverVal = uploadedCoverDataUrl || urlVal || (existing?.portada ?? '');
+
+      const record = normalizeAnime({
+        id,
+        titulo: document.getElementById('fieldTitulo').value,
+        portada: coverVal,
+        nivel: document.getElementById('fieldNivel').value,
+        puntuacion: document.getElementById('fieldPuntuacion').value,
+        plataforma: document.getElementById('fieldPlataforma').value,
+        audio: document.getElementById('fieldAudio').value,
+        estado: document.getElementById('fieldEstado').value,
+        episodiosFormula: document.getElementById('fieldEpisodios').value,
+        notas: document.getElementById('fieldNotas').value
+      });
+
+      if (existing) {
+        animes = animes.map(a => (a.id === id ? record : a));
+        showToast('Anime actualizado');
+      } else {
+        animes.push(record);
+        showToast('Anime agregado');
+      }
+      saveData();
+      render();
+      closeAnimeModal();
+    });
+
+    document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+    document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+      if (!pendingDeleteId) return;
+      animes = animes.filter(a => a.id !== pendingDeleteId);
+      saveData();
+      render();
+      closeDeleteModal();
+      showToast('Anime eliminado');
+    });
+
+    for (const inputId of ['fileImport', 'fileImportEmpty']) {
+      document.getElementById(inputId).addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        handleImportFile(file);
+        e.target.value = '';
+      });
+    }
+
+    for (const filterId of ['searchInput', 'filterNivel', 'filterPlataforma', 'filterEstado']) {
+      document.getElementById(filterId).addEventListener('input', render);
+      document.getElementById(filterId).addEventListener('change', render);
+    }
+
+    document.getElementById('btnClearFilters').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterNivel').value = '';
+      document.getElementById('filterPlataforma').value = '';
+      document.getElementById('filterEstado').value = '';
+      render();
+    });
+
+    document.getElementById('btnViewCards').addEventListener('click', () => {
+      currentView = 'cards';
+      document.getElementById('btnViewCards').className = 'flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-crOrange text-white transition';
+      document.getElementById('btnViewTable').className = 'flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition';
+      render();
+    });
+
+    document.getElementById('btnViewTable').addEventListener('click', () => {
+      currentView = 'table';
+      document.getElementById('btnViewTable').className = 'flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-crOrange text-white transition';
+      document.getElementById('btnViewCards').className = 'flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition';
+      render();
+    });
+
+    // Inicialización
+    loadData();
+    render();
+  </script>
+</body>
+</html>
